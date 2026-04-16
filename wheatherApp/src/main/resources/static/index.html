@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast App</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f4f6fb;
+            color: #1a1a1a;
+        }
+        .container {
+            max-width: 860px;
+            margin: 32px auto;
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+        }
+        h1 {
+            margin-top: 0;
+            color: #1d3f72;
+        }
+        .row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 180px;
+        }
+        label {
+            font-size: 14px;
+            color: #3a3a3a;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #cfd7e6;
+            border-radius: 6px;
+            font-size: 14px;
+            background: #fff;
+            color: #1a1a1a;
+        }
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 6px;
+            background: #2463eb;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #1c53c5;
+        }
+        .status {
+            margin-top: 14px;
+            min-height: 22px;
+            color: #b00020;
+            font-size: 14px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+        }
+        th, td {
+            border: 1px solid #dbe3ef;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #f0f4fb;
+        }
+        .meta {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Weather Forecast</h1>
+        <p>Search forecast by city using your Spring Boot API.</p>
+
+        <div class="row">
+            <div class="field">
+                <label for="city">City</label>
+                <select id="city">
+                    <option value="Delhi" selected>Delhi</option>
+                    <option value="Mumbai">Mumbai</option>
+                    <option value="Bengaluru">Bengaluru</option>
+                    <option value="Chennai">Chennai</option>
+                    <option value="Kolkata">Kolkata</option>
+                    <option value="Hyderabad">Hyderabad</option>
+                    <option value="Pune">Pune</option>
+                    <option value="Ahmedabad">Ahmedabad</option>
+                    <option value="Jaipur">Jaipur</option>
+                    <option value="London">London</option>
+                    <option value="New York">New York</option>
+                    <option value="Tokyo">Tokyo</option>
+                    <option value="Dubai">Dubai</option>
+                    <option value="Sydney">Sydney</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="days">Days (1-7)</label>
+                <input id="days" type="number" min="1" max="7" value="3">
+            </div>
+            <button id="loadBtn">Get Forecast</button>
+        </div>
+
+        <div id="status" class="status"></div>
+        <div id="meta" class="meta"></div>
+        <table id="resultTable" hidden>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Min Temp (C)</th>
+                    <th>Max Temp (C)</th>
+                    <th>Weather Code</th>
+                </tr>
+            </thead>
+            <tbody id="resultBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const citySelect = document.getElementById("city");
+        const daysInput = document.getElementById("days");
+        const loadBtn = document.getElementById("loadBtn");
+        const status = document.getElementById("status");
+        const meta = document.getElementById("meta");
+        const resultTable = document.getElementById("resultTable");
+        const resultBody = document.getElementById("resultBody");
+
+        async function loadForecast() {
+            const city = citySelect.value.trim();
+            const days = Number(daysInput.value);
+
+            if (!city) {
+                status.textContent = "Please select a city.";
+                resultTable.hidden = true;
+                return;
+            }
+
+            status.textContent = "Loading forecast...";
+            meta.textContent = "";
+            resultTable.hidden = true;
+
+            try {
+                const response = await fetch(`/api/weather/forecast?city=${encodeURIComponent(city)}&days=${encodeURIComponent(days)}`);
+                const payload = await response.json();
+
+                if (!response.ok) {
+                    status.textContent = payload.message || "Failed to fetch forecast.";
+                    return;
+                }
+
+                resultBody.innerHTML = "";
+                for (const day of payload.forecastDays) {
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td>${day.date}</td>
+                        <td>${day.minTemperatureCelsius}</td>
+                        <td>${day.maxTemperatureCelsius}</td>
+                        <td>${day.weatherCode}</td>
+                    `;
+                    resultBody.appendChild(row);
+                }
+
+                meta.textContent = `City: ${payload.city} | Timezone: ${payload.timezone} | Coordinates: ${payload.latitude}, ${payload.longitude}`;
+                status.textContent = "";
+                resultTable.hidden = false;
+            } catch (error) {
+                status.textContent = "Network error while calling API.";
+            }
+        }
+
+        loadBtn.addEventListener("click", loadForecast);
+        loadForecast();
+    </script>
+</body>
+</html>
